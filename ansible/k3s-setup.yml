@@ -1,0 +1,24 @@
+---
+- name: k3s Server 설치
+  hosts: server
+  become: true
+  tasks:
+    - name: k3s server 설치 스크립트 실행
+      shell: curl -sfL https://get.k3s.io | sh -
+    - name: Node Token 가져오기
+      slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: node_token
+
+- name: k3s Agent 설치 및 연결
+  hosts: agent
+  become: true
+  vars:
+    server_ip: "192.168.2.141"
+  tasks:
+    - name: k3s agent 설치 및 서버 연결
+      shell: >
+        curl -sfL https://get.k3s.io | 
+        K3S_URL=https://{{ server_ip }}:6443 
+        K3S_TOKEN={{ hostvars[groups['server'][0]]['node_token']['content'] | b64decode | trim }} 
+        sh -
